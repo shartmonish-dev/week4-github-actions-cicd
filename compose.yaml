@@ -1,0 +1,8 @@
+services:
+  web:
+    build: .
+    image: week4-cicd-web:1.0
+    container_name: week4-cicd-web-local
+    ports:
+      - "8081:80"
+    restart: unless-stopped

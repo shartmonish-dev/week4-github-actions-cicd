@@ -1,0 +1,42 @@
+name: Docker CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        run: docker build --tag week4-cicd-web:${{ github.sha }} .
+
+      - name: Start test container
+        run: docker run --detach --name week4-ci-test --publish 8080:80 week4-cicd-web:${{ github.sha }}
+
+      - name: Smoke-test the web application
+        run: python3 scripts/smoke_test.py http://127.0.0.1:8080
+
+      - name: Show container logs if a previous step failed
+        if: failure()
+        run: docker logs week4-ci-test || true
+
+      - name: Clean up test container
+        if: always()
+        run: docker rm --force week4-ci-test || true
